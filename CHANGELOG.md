@@ -1,7 +1,7 @@
 🚀 **FREE new update!** 🎉
 
 🛡️ **Integritynex** 💪
-🏷️ **Version:** `v1.0`
+🏷️ **Version:** `v2.0`
 ✅ **Strong** integrity fix for all Android devices **10 ➝ 17** 📱
 
 🚫 **No** Play Integrity 🔐
@@ -11,6 +11,7 @@
 🆔 **ID:** `Integritynex`
 📂 **New path:** `/data/adb/integritynex/` 📁
 🔑 Keybox and all other files are in the new path ⚙️
+⏳ **Keybox expires:** `2026-12-16` 📅
 
 🟢 **Integrity Status**
 🟢 MEETS_BASIC_INTEGRITY ✅
