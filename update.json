@@ -1,6 +1,6 @@
 {
-  "version": "v2.0",
-  "versionCode": 2,
-  "zipUrl": "https://github.com/FBIVIP/integritynex/releases/download/v2.0/IntegrityNexV2.zip",
+  "version": "v3.0",
+  "versionCode": 3,
+  "zipUrl": "https://github.com/FBIVIP/integritynex/releases/download/v3.0/IntegrityNexV3.zip",
   "changelog": "https://raw.githubusercontent.com/FBIVIP/integritynex/main/CHANGELOG.md"
 }
