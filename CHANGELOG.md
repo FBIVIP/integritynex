@@ -1,7 +1,7 @@
 🚀 **FREE new update!** 🎉
 
 🛡️ **Integritynex** 💪
-🏷️ **Version:** `v2.0`
+🏷️ **Version:** `v3.0`
 ✅ **Strong** integrity fix for all Android devices **10 ➝ 17** 📱
 
 🚫 **No** Play Integrity 🔐
