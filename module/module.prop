@@ -1,0 +1,7 @@
+id=integritynex
+name=IntegrityNex
+version=${REPLACEMEVER}
+versionCode=${REPLACEMEVERCODE}
+author=fateh7
+description=Redirects key attestation for selected apps to an in-process reference KeyMint trusted application. Flat-file config in /data/misc/the_next_xx (keybox.xml, target.txt, security_patch.txt).
+updateJson=https://raw.githubusercontent.com/FBIVIP/integritynex/main/module/update.json

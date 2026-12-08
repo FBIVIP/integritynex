@@ -1,0 +1,106 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      NDK_VERSION: "28.2.13676358"
+    steps:
+      - name: Check out (full history for the commit-count versionCode)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # The uploaded source carries no submodule content (third_party/* are empty). Fetch the
+      # canary-77 third_party at its pinned commits from upstream, pre-apply the keymint patches in a
+      # PROPER git repo (so `git apply` actually works), verify the TA methods exist, then copy the
+      # populated third_party into this tree. Doing the patch here — not relying on rust/build.sh to
+      # apply it after .git is gone — is what makes the Rust TA compile.
+      - name: Fetch third_party (canary-77) + pre-apply keymint patches
+        run: |
+          set -e
+          git clone --filter=blob:none https://github.com/JingMatrix/TEESimulator ref
+          ( cd ref
+            target=$(git rev-list --reverse HEAD | sed -n '77p')
+            echo "canary-77 commit: $target"
+            git checkout -q "$target"
+            git submodule update --init --recursive \
+              third_party/keymint third_party/interfaces third_party/frameworks-native \
+              third_party/boringssl third_party/lsplt
+            echo "=== applying keymint patches (proper git repo) ==="
+            for p in "$GITHUB_WORKSPACE"/rust/patches/*.patch; do
+              b=$(basename "$p")
+              if git -C third_party/keymint apply -p1 --reverse --check "$p" 2>/dev/null; then
+                echo "  [skip] $b already applied"
+              else
+                echo "  [apply] $b"
+                git -C third_party/keymint apply -p1 "$p"
+              fi
+            done
+            echo "=== verify patched methods exist ==="
+            grep -q 'pub fn set_attestation_version' third_party/keymint/ta/src/lib.rs \
+              && grep -q 'pub fn security_level'        third_party/keymint/ta/src/lib.rs \
+              && echo "OK: methods present" \
+              || { echo "FATAL: keymint patch did not add the methods"; exit 1; } )
+          for m in keymint interfaces frameworks-native boringssl lsplt; do
+            rm -rf "third_party/$m"
+            cp -a "ref/third_party/$m" "third_party/$m"
+          done
+          rm -rf ref third_party/*/.git
+          echo "=== sanity ==="
+          grep -c 'pub fn set_attestation_version' third_party/keymint/ta/src/lib.rs
+          find third_party/interfaces/security -name '*.aidl' | head -3
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build golang-go clang libclang-dev zip
+
+      - name: Set up the Android SDK and NDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: ""
+
+      - name: Install NDK, CMake and build-tools
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager --install "ndk;${NDK_VERSION}" "cmake;3.22.1" "build-tools;36.0.0" "platforms;android-36"
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Rust
+        run: |
+          rustup target add aarch64-linux-android x86_64-linux-android
+          cargo install cargo-ndk --version 4.1.2 --locked
+
+      - name: Cache Cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            rust/target
+          key: cargo-${{ hashFiles('rust/**/Cargo.toml') }}
+
+      - name: Build the module
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/${{ env.NDK_VERSION }}
+        run: ./gradlew zipRelease zipDebug --no-daemon --stacktrace
+
+      - name: Upload the module zips
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integritynex-module
+          path: out/*.zip
+          if-no-files-found: ignore
